@@ -1,5 +1,2 @@
-import {analyze,reconstruct,stft} from './dsp.js';
-let samples,analysis,rev=-1,cache=new Map(),specCache=new Map();
-function limited(cache,key,value,max){cache.set(key,value);while(cache.size>max)cache.delete(cache.keys().next().value);return value;}
-function getRecon(n){return cache.get(n)||limited(cache,n,reconstruct(analysis,n),4)}
-self.onmessage=({data:m})=>{try{if(m.kind==='load'){rev=m.rev;samples=m.samples;analysis=analyze(samples,m.preset);cache.clear();specCache.clear();const spectrum=analysis.spectrum.slice();self.postMessage({kind:'loaded',rev,n:analysis.n,preset:analysis.preset,components:analysis.components,spectrum},[spectrum.buffer]);return;}if(m.rev!==rev||!analysis)return;if(m.kind==='reconstruct'){const data=getRecon(m.count).slice();self.postMessage({kind:'reconstructed',rev,id:m.id,count:m.count,samples:data},[data.buffer]);}else if(m.kind==='stft'){const key=`${m.count}:${m.window}`,a=specCache.get(key)||limited(specCache,key,stft(m.count===0?samples:getRecon(m.count),m.window),4);const values=a.values.slice();self.postMessage({...a,values,kind:'spectrogram',rev,id:m.id,count:m.count},[values.buffer]);}}catch(e){self.postMessage({kind:'error',rev,message:String(e)})}};
+import {createProcessor} from './worker-core.js';
+self.onmessage=createProcessor((message,transfer)=>self.postMessage(message,transfer));
